@@ -63,3 +63,6 @@ external/minhook vendored MinHook sources
 SWBFE.ini        settings for launcher and DLL
 SWBFE/scripts/   example autorun Lua script
 ```
+
+# Example
+![Example of SWBFE](https://github.com/ffsPLASMA/SWBF-Enhancement/blob/6d22be51fdb47f1454630859c5966696b1bd0c3d/img/swbf-debug.png)
