@@ -23,6 +23,9 @@ namespace
 
     Print_t oPrint = nullptr;
 
+    std::string* g_capture = nullptr;   // collects output while EngineConsole::Execute runs
+    bool         g_quiet   = false;     // don't log output while capturing
+
     using Create_t = void(__cdecl*)();
 
     // Kept in its own function: SEH (__try) cannot share a function with C++ objects that need unwinding.
@@ -60,13 +63,14 @@ namespace
         {
             std::string text = line;
             while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) text.pop_back();
-            LOG("[engine] %s", text.c_str());
+            if (g_capture) { if (!g_capture->empty()) *g_capture += '\n'; *g_capture += text; }
+            if (!g_quiet) LOG("[engine] %s", text.c_str());
         }
         oPrint(console, line);
     }
 }
 
-bool EngineConsole::Execute(const char* commandLine)
+bool EngineConsole::Execute(const char* commandLine, std::string* output, bool quiet)
 {
     if (State::luaThreadId && GetCurrentThreadId() != State::luaThreadId)
     {
@@ -77,7 +81,11 @@ bool EngineConsole::Execute(const char* commandLine)
     if (!console) return false;
     // The engine tokenises the line in place on a copy, but pass a writable buffer to be safe.
     std::string buf = commandLine;
+    g_capture = output;
+    g_quiet = quiet && output;
     Game::Addr<Execute_t>(Game::Rva::RedConsoleExecute)(console, buf.data());
+    g_capture = nullptr;
+    g_quiet = false;
     return true;
 }
 

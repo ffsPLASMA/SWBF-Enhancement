@@ -102,6 +102,7 @@ namespace Game
         constexpr Func lua_getglobal    { "lua_getglobal",    0x2627D0, {0x55,0x8B,0xEC,0x56,0x8B,0x75,0x08,0x57} };
         constexpr Func lua_dobuffer     { "lua_dobuffer",     0x264120, {0x55,0x8B,0xEC,0xFF,0x75,0x14,0xFF,0x75} };
         constexpr Func lua_error        { "lua_error",        0x2641D0, {0x55,0x8B,0xEC,0x8B,0x45,0x0C,0x85,0xC0} };
+        constexpr Func lua_close        { "lua_close",        0x2642E0, {0x55,0x8B,0xEC,0x56,0x8B,0x75,0x08,0x6A} };
     }
 
     constexpr Func kAllFuncs[] = {
@@ -111,7 +112,7 @@ namespace Game
         Rva::FreeCamTurnFaster, Rva::FreeCamTurnSlower, Rva::SetFreeCameraView,
         Rva::lua_gettop, Rva::lua_settop, Rva::lua_tostring, Rva::lua_tonumber, Rva::lua_isnumber,
         Rva::lua_pushnumber, Rva::lua_pushstring, Rva::lua_pushcclosure, Rva::lua_setglobal,
-        Rva::lua_getglobal, Rva::lua_dobuffer, Rva::lua_error,
+        Rva::lua_getglobal, Rva::lua_dobuffer, Rva::lua_error, Rva::lua_close,
     };
 
     uintptr_t Base();

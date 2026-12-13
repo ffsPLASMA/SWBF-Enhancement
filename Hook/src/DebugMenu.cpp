@@ -52,6 +52,9 @@ namespace
     std::string             g_status;
     ULONGLONG               g_statusTick = 0;
 
+    std::string             g_banner;
+    ULONGLONG               g_bannerUntil = 0;
+
     constexpr int kLineHeight = 20;
 
     bool KeyPressed(int vk)
@@ -148,7 +151,8 @@ namespace
     void Draw(IDirect3DDevice9* dev)
     {
         const bool showStatus = !g_status.empty() && GetTickCount64() - g_statusTick < 2000;
-        if (!g_open && !showStatus) return;
+        const bool showBanner = !g_banner.empty() && GetTickCount64() < g_bannerUntil;
+        if (!g_open && !showStatus && !showBanner) return;
         EnsureFont(dev);
         if (!g_font) return;
 
@@ -182,6 +186,15 @@ namespace
             }
             if (showStatus)
                 Text(x, g_open ? y + (static_cast<int>(g_items.size()) + 2) * kLineHeight + 16 : y, g_status.c_str(), D3DCOLOR_XRGB(120, 255, 120));
+            if (showBanner)
+            {
+                // Centered near the top; Consolas 18 px is about 10 px per character.
+                const int bw = static_cast<int>(g_banner.size()) * 10 + 24;
+                const int bx = (static_cast<int>(desc.Width) - bw) / 2;
+                const int by = static_cast<int>(desc.Height) / 8;
+                FillRect(dev, bx, by, bw, kLineHeight + 12, D3DCOLOR_XRGB(70, 10, 70));
+                Text(bx + 12, by + 6, g_banner.c_str(), D3DCOLOR_XRGB(255, 230, 60));
+            }
             dev->EndScene();
         }
         dev->SetViewport(&oldVp);
@@ -189,6 +202,12 @@ namespace
 }
 
 void DebugMenu::AddItem(const char* label) { g_items.emplace_back(label ? label : "?"); }
+
+void DebugMenu::ShowBanner(const char* text, float seconds)
+{
+    g_banner = text ? text : "";
+    g_bannerUntil = GetTickCount64() + static_cast<ULONGLONG>((seconds > 0 ? seconds : 3.0f) * 1000.0f);
+}
 
 void DebugMenu::OnPresent(IDirect3DDevice9* dev)
 {

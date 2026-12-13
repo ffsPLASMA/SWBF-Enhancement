@@ -80,6 +80,7 @@ namespace
         OnPresent();
         LuaConsole::Pump();
         FreeCam::OnPresent();
+        LuaUpdate::Tick();
         DebugMenu::OnPresent(dev);
         return oPresent(dev, src, dst, wnd, dirty);
     }

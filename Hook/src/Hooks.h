@@ -23,6 +23,7 @@ namespace DebugMenu
     void OnLostDevice();
     void OnResetDevice();
     void AddItem(const char* label);       // used by the SWBFE__MenuItem Lua function
+    void ShowBanner(const char* text, float seconds); // SWBFE_ShowText: centered on-screen message
 }
 
 // Free camera keyboard keys and toggle hotkey (see FreeCam.cpp).
@@ -39,7 +40,14 @@ namespace EngineConsole
 {
     // Runs a command line such as "debugmenu.invincible" or "debugmenu" (lists a directory).
     // Must be called on the game thread. Output arrives through the Print hook as "[engine] ...".
-    bool Execute(const char* commandLine);
+    // If output is given, the command's console output is also collected there (quiet = don't log it).
+    bool Execute(const char* commandLine, std::string* output = nullptr, bool quiet = false);
+}
+
+// Calls the Lua global SWBFE_OnUpdate() about 10 times a second (game thread, from Present).
+namespace LuaUpdate
+{
+    void Tick();
 }
 
 // Interactive Lua console: lines typed into the console window are executed in the game's Lua state.
