@@ -10,6 +10,8 @@
 #include "Game.h"
 #include "Log.h"
 #include "State.h"
+#include "Config.h"
+#include "Lua.h"
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <string>
@@ -79,8 +81,29 @@ bool EngineConsole::Execute(const char* commandLine)
     return true;
 }
 
+namespace
+{
+    lua_CFunction oDoConsoleCmd = nullptr;
+
+    // The shipped Fake Console screen calls this; make sure the console object exists first
+    // (the retail game never creates it, and the engine would dereference NULL).
+    int __cdecl Hooked_DoConsoleCmd(lua_State* L)
+    {
+        if (!EnsureConsole()) return 0;
+        return oDoConsoleCmd(L);
+    }
+}
+
 bool Hooks::InstallEngineConsoleHooks()
 {
+    if (Config::Get().devMenus)
+    {
+        uint8_t* flag = reinterpret_cast<uint8_t*>(Game::Base() + Game::Rva::FinalBuildFlag);
+        if (*flag == 1) { *flag = 0; LOG("Developer menus enabled (gFinalBuild cleared)"); }
+        else LOG("FinalBuild flag has unexpected value %u - left alone", *flag);
+    }
+    CreateAndEnableHook(Game::Addr(Game::Rva::DoConsoleCmd), reinterpret_cast<void*>(&Hooked_DoConsoleCmd),
+                        reinterpret_cast<void**>(&oDoConsoleCmd), "ScriptCB_DoConsoleCmd");
     return CreateAndEnableHook(Game::Addr(Game::Rva::RedConsolePrint), reinterpret_cast<void*>(&Hooked_Print),
                                reinterpret_cast<void**>(&oPrint), "RedConsole::Print");
 }

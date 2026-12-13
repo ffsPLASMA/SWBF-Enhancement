@@ -64,5 +64,12 @@ SWBFE.ini        settings for launcher and DLL
 SWBFE/scripts/   example autorun Lua script
 ```
 
-# Example
+## Debug Menu and Freecam
+
+* Access Debug Menu ingame via F1 key (Arrow keys to navigate, enter key to toggle).
+* Freecam can be toggled by either pause menu or Debug Menu or pressing F9 key.
+* WASD to move around, space and ctrl to elevate up/down, pageUp and pageDown to increase/decrease speed.
+* Check out docs folder for more information.
+
+## Example
 ![Example of SWBFE](https://github.com/ffsPLASMA/SWBF-Enhancement/blob/6d22be51fdb47f1454630859c5966696b1bd0c3d/img/swbf-debug.png)

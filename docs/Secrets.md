@@ -40,3 +40,19 @@ Found by analysing `Battlefront.exe` (decrypted copy) and the Lua scripts inside
 | Demo / E3 builds | Lua | The scripts still check `gDemoBuild`, `gDemoHost` and a lobby `bE3Mode` (trade-show build). |
 | Developer e-mail check | `shell.lvl` → `ifs_mpgs_login` | The online login screen checks for `@pandemicstudios.com` addresses together with `gFinalBuild`. |
 | Console platform code | Lua | Xbox Live (friends, voicemail, feedback screens) and PS2 code paths are still in the PC scripts. |
+
+## Free camera on PC (notes)
+
+- `ScriptCB_Freecamera()` toggles `FreeCamera` for player 1. Its up/down (`+0xB0/+0xB4`) and speed buttons
+  (`+0xC0/+0xC4/+0xC8/+0xCC` in the controller input block) are only fed by console pads, so on PC the camera
+  is stuck at one height. SWBFE hooks the six getters (RVAs 0x13E4B0..0x13E550) and adds keys:
+  Space/Ctrl up/down, PageUp/PageDown move speed, Home/End turn speed (all in `SWBFE.ini`).
+- Leftover engine commands (run with `/` in the SWBFE console or `SWBFE_Exec`):
+  `FreeCameraQuakeMode` (fly in the direction you look), `FreeCameraInvertAxis`, `FreeCameraStop`
+  (freeze the camera), `freecamlight`, `fov`, `aspectratio`, `nearplane`, `setviewrange`.
+- The stock toggle (`ScriptCB_Freecamera()`, the pause menu button) switches the player's controls every
+  time, but switches the *view* (`SetFreeCameraView`, RVA 0x142D90, camera manager at [0x8A1F80]) only while
+  the pause menu is open. Used anywhere else, view and controls get out of step: stuck in the free camera
+  while the soldier and minimap react to the mouse, or the reverse. From the pause menu it also pops the
+  menu's input map without unpausing the game (frozen world, Esc dead).
+  Use F9 / `SWBFE_ToggleFreeCam()`, which switches both together; it also repairs an out-of-step state.

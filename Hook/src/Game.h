@@ -53,6 +53,33 @@ namespace Game
         // void __cdecl RedConsole_Create() -- allocates the console object into the global below.
         // Dead code in the retail build (never called), so SWBFE calls it on first use.
         constexpr Func RedConsoleCreate        { "RedConsole_Create",       0x27FE20, {0x55,0x8B,0xEC,0x6A,0xFF,0x68,0x87,0xFD} };
+        // int __cdecl ScriptCB_DoConsoleCmd(lua_State*) -- used by the shipped "Fake Console" screen
+        // (ifs_fakeconsole in common.lvl). Hooked so the engine console exists before it runs.
+        constexpr Func DoConsoleCmd            { "ScriptCB_DoConsoleCmd",   0x17B2E0, {0x55,0x8B,0xEC,0x81,0xEC,0x20,0x01,0x00} };
+
+        // Free camera (class FreeCamera). Tiny thiscall getters "is button N held" on the per-controller
+        // input block; only the free camera calls them. On PC nothing feeds these buttons, so up/down and
+        // the speed changes never fire. SWBFE hooks them to add keyboard keys (see FreeCam.cpp).
+        constexpr Func FreeCamUp         { "FreeCam::Up",         0x13E550, {0xF3,0x0F,0x10,0x81,0xB0,0x00,0x00,0x00} };
+        constexpr Func FreeCamDown       { "FreeCam::Down",       0x13E4B0, {0xF3,0x0F,0x10,0x81,0xB4,0x00,0x00,0x00} };
+        constexpr Func FreeCamMoveFaster { "FreeCam::MoveFaster", 0x13E4D0, {0xF3,0x0F,0x10,0x81,0xC0,0x00,0x00,0x00} };
+        constexpr Func FreeCamMoveSlower { "FreeCam::MoveSlower", 0x13E4F0, {0xF3,0x0F,0x10,0x81,0xC8,0x00,0x00,0x00} };
+        constexpr Func FreeCamTurnFaster { "FreeCam::TurnFaster", 0x13E510, {0xF3,0x0F,0x10,0x81,0xC4,0x00,0x00,0x00} };
+        constexpr Func FreeCamTurnSlower { "FreeCam::TurnSlower", 0x13E530, {0xF3,0x0F,0x10,0x81,0xCC,0x00,0x00,0x00} };
+        // void __cdecl SetFreeCameraView(bool on): switches viewport 0 of the camera manager between the
+        // follow camera and the FreeCamera. The player controller's toggle (behind ScriptCB_Freecamera)
+        // only calls it while the pause menu is open, so toggling during play changes the controls but
+        // not the view, and turning it off after leaving the pause menu never switches the view back.
+        constexpr Func SetFreeCameraView { "SetFreeCameraView",   0x142D90, {0x55,0x8B,0xEC,0x53,0x8A,0x5D,0x08,0x38} };
+        constexpr uint32_t FreeCameraViewOn  = 0x4E6D5B; // bool, last value passed to SetFreeCameraView
+        constexpr uint32_t CameraManager     = 0x4A1F80; // CameraManager* (null outside a match)
+        constexpr uint32_t PlayerControllers = 0x47A6FC; // PlayerController[] (0x24 bytes each), +0x19 = free cam on
+
+        // bool g_isFinalBuild (.data, initialised to 1). When set, the engine defines the Lua global
+        // gFinalBuild = 1 for the shell and the game, and the pause menu hides its "Fake Console"
+        // and "Free Cam" entries. Clearing it before the scripts start restores both entries.
+        constexpr uint32_t FinalBuildFlag = 0x4776CC;
+
         // RedConsole* __cdecl GetRedConsole()  ->  mov eax, [g_redConsole] ; ret
         constexpr uint32_t GetRedConsole = 0x0A5A70;
 
@@ -79,7 +106,9 @@ namespace Game
 
     constexpr Func kAllFuncs[] = {
         Rva::RegisterScriptCallbacks, Rva::LuaPrint, Rva::LuaAlert, Rva::GameWndProc,
-        Rva::RedConsolePrint, Rva::RedConsoleExecute, Rva::RedConsoleCreate,
+        Rva::RedConsolePrint, Rva::RedConsoleExecute, Rva::RedConsoleCreate, Rva::DoConsoleCmd,
+        Rva::FreeCamUp, Rva::FreeCamDown, Rva::FreeCamMoveFaster, Rva::FreeCamMoveSlower,
+        Rva::FreeCamTurnFaster, Rva::FreeCamTurnSlower, Rva::SetFreeCameraView,
         Rva::lua_gettop, Rva::lua_settop, Rva::lua_tostring, Rva::lua_tonumber, Rva::lua_isnumber,
         Rva::lua_pushnumber, Rva::lua_pushstring, Rva::lua_pushcclosure, Rva::lua_setglobal,
         Rva::lua_getglobal, Rva::lua_dobuffer, Rva::lua_error,

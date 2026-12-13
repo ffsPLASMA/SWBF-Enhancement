@@ -64,6 +64,7 @@ namespace
         Hooks::InstallLuaHooks(swbfeDir);
         Hooks::InstallGameWindowHooks();
         Hooks::InstallEngineConsoleHooks();
+        Hooks::InstallFreeCamHooks();
         LOG("Initialisation complete.");
         return 0;
     }

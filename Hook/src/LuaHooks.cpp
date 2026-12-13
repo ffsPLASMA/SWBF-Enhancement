@@ -96,6 +96,14 @@ namespace
         return 0;
     }
 
+    // SWBFE_ToggleFreeCam() -> 1 if toggled, nil if no match is running.
+    // Use this instead of ScriptCB_Freecamera(): it switches the view and the controls together.
+    int __cdecl L_SWBFE_ToggleFreeCam(lua_State* L)
+    {
+        if (FreeCam::Toggle()) { Lua::pushnumber(L, 1.0f); return 1; }
+        return 0;
+    }
+
     // Internal: used by the debug menu to collect entry labels.
     int __cdecl L_SWBFE__MenuItem(lua_State* L)
     {
@@ -111,6 +119,7 @@ namespace
         Lua::Register(L, "SWBFE_GetVersion", L_SWBFE_GetVersion);
         Lua::Register(L, "SWBFE_GetTime",    L_SWBFE_GetTime);
         Lua::Register(L, "SWBFE_IsKeyDown",  L_SWBFE_IsKeyDown);
+        Lua::Register(L, "SWBFE_ToggleFreeCam", L_SWBFE_ToggleFreeCam);
     }
 
     void RunAutorunScripts(lua_State* L)

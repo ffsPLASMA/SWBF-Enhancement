@@ -11,6 +11,7 @@ namespace Hooks
     bool InstallLuaHooks(const std::wstring& swbfeDir);
     bool InstallGameWindowHooks();
     bool InstallEngineConsoleHooks();
+    bool InstallFreeCamHooks();
 }
 
 struct IDirect3DDevice9;
@@ -22,6 +23,15 @@ namespace DebugMenu
     void OnLostDevice();
     void OnResetDevice();
     void AddItem(const char* label);       // used by the SWBFE__MenuItem Lua function
+}
+
+// Free camera keyboard keys and toggle hotkey (see FreeCam.cpp).
+namespace FreeCam
+{
+    void OnPresent();   // game thread, once per frame
+    // Toggles the free camera properly (controls and view together). Game thread only.
+    // Returns false if there is no match running.
+    bool Toggle();
 }
 
 // The engine's own developer command console (see Game.h, RedConsole).

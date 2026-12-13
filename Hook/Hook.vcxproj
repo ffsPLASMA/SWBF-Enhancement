@@ -56,8 +56,10 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /E /I /Y /Q "$(SolutionDir)SWBFE" "$(OutDir)SWBFE" &gt;nul
-if defined SWBF_GAMEDATA copy /Y "$(TargetPath)" "%SWBF_GAMEDATA%\"
+      <Command>xcopy /E /I /Y /Q "$(SolutionDir)SWBFE" "$(OutDir)SWBFE" &gt;nul
+
+if defined SWBF_GAMEDATA copy /Y "$(TargetPath)" "%SWBF_GAMEDATA%\"
+
 if defined SWBF_GAMEDATA xcopy /E /I /Y /Q "$(SolutionDir)SWBFE" "%SWBF_GAMEDATA%\SWBFE" &gt;nul</Command>
       <Message>Copy output (and to %SWBF_GAMEDATA% if set)</Message>
     </PostBuildEvent>
@@ -82,8 +84,10 @@ if defined SWBF_GAMEDATA xcopy /E /I /Y /Q "$(SolutionDir)SWBFE" "%SWBF_GAMEDATA
       <OptimizeReferences>true</OptimizeReferences>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /E /I /Y /Q "$(SolutionDir)SWBFE" "$(OutDir)SWBFE" &gt;nul
-if defined SWBF_GAMEDATA copy /Y "$(TargetPath)" "%SWBF_GAMEDATA%\"
+      <Command>xcopy /E /I /Y /Q "$(SolutionDir)SWBFE" "$(OutDir)SWBFE" &gt;nul
+
+if defined SWBF_GAMEDATA copy /Y "$(TargetPath)" "%SWBF_GAMEDATA%\"
+
 if defined SWBF_GAMEDATA xcopy /E /I /Y /Q "$(SolutionDir)SWBFE" "%SWBF_GAMEDATA%\SWBFE" &gt;nul</Command>
       <Message>Copy output (and to %SWBF_GAMEDATA% if set)</Message>
     </PostBuildEvent>
@@ -99,6 +103,7 @@ if defined SWBF_GAMEDATA xcopy /E /I /Y /Q "$(SolutionDir)SWBFE" "%SWBF_GAMEDATA
     <ClCompile Include="src\LuaConsole.cpp" />
     <ClCompile Include="src\EngineConsole.cpp" />
     <ClCompile Include="src\DebugMenu.cpp" />
+    <ClCompile Include="src\FreeCam.cpp" />
     <ClCompile Include="src\WindowHooks.cpp" />
     <ClCompile Include="src\D3D9Hooks.cpp" />
     <ClCompile Include="..\external\minhook\src\buffer.c">
