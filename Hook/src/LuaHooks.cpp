@@ -207,6 +207,7 @@ namespace
         Lua::Register(L, "SWBFE_IsNewestState", L_SWBFE_IsNewestState);
         Lua::Register(L, "SWBFE_SetShared",  L_SWBFE_SetShared);
         Lua::Register(L, "SWBFE_GetShared",  L_SWBFE_GetShared);
+        Units::Register(L);
     }
 
     void RunAutorunScripts(lua_State* L)

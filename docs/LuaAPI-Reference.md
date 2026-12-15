@@ -19,7 +19,15 @@ Every Lua function available in the Steam `Battlefront.exe` (Lua 4.0.1, numbers 
 | `SWBFE_GetVersion() -> string` | Version of SWBFE. |
 | `SWBFE_GetTime() -> number` | Seconds since the game started. |
 | `SWBFE_IsKeyDown(vk: number) -> 1|nil` | Whether a virtual key is held. |
-| `SWBFE_Exec(commandLine: string) -> 1|nil` | Runs an engine console command line. |
+| `SWBFE_Exec(commandLine: string, quiet: any?) -> string|1|nil` | Runs an engine console command line. Returns the command's console output (e.g. `"invincible = 1"`), `1` if it printed nothing, `nil` if the engine console is unavailable. A second argument suppresses logging of the output. |
+| `SWBFE_ShowText(text: string, seconds: number?)` | Shows a centered message on screen (default 3 s). |
+| `SWBFE_ToggleFreeCam() -> 1|nil` | Toggles the free camera (view and controls together). See FreeCam.md. |
+| `SWBFE_OnUpdate()` *(you define it)* | If defined, SWBFE calls this global about 10 times a second during play. Chain the previous value if you replace it. |
+| `SWBFE_Broadcast(code: string)` | Runs a chunk of Lua code in every open Lua state (the game keeps several). |
+| `SWBFE_IsNewestState() -> 1|nil` | Whether the calling state is the newest open one (during a match, the one that keeps running). |
+| `SWBFE_SetShared(key: string, value: string?)` / `SWBFE_GetShared(key) -> string|nil` | A string store shared by all Lua states. A nil value deletes the key. |
+| `SWBFE_OnMapLoad(fn: function)` *(05_mapload.lua)* | Calls `fn()` in the mission script's state, right after the map's own `ScriptInit`. |
+| Characters, position, velocity, rotation, health | `SWBFE_CharList`, `SWBFE_GetPos`, `SWBFE_SetPos`, `SWBFE_Kill` and more. See LuaUnits.md. |
 
 ## Game: mission setup (55)
 

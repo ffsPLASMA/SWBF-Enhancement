@@ -64,6 +64,12 @@ SWBFE.ini        settings for launcher and DLL
 SWBFE/scripts/   example autorun Lua script
 ```
 
+## Custom Lua Scripts
+* Custom lua scripts can be loaded, either via lua console or putting the file in SWBFE/scripts folder.
+* Please refer to the Lua 4.0 documentation!
+* The folder also contains custom wrapper and helper functions.
+* Check docs folder for more details!
+
 ## Debug Menu and Freecam
 
 * Access Debug Menu ingame via F1 key (Arrow keys to navigate, enter key to toggle).

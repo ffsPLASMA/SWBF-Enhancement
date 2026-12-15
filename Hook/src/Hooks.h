@@ -59,3 +59,10 @@ namespace LuaConsole
 
 // Small helper around MinHook. Creates and enables a hook, logs failures.
 bool CreateAndEnableHook(void* target, void* detour, void** original, const char* name);
+
+struct lua_State;
+namespace Units
+{
+    // Registers SWBFE_CharList, SWBFE_GetPos, SWBFE_SetPos, ... (Units.cpp) in a Lua state.
+    void Register(lua_State* L);
+}
