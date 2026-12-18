@@ -1,4 +1,5 @@
 #include "Lua.h"
+#include "Hooks.h"
 #include "Game.h"
 
 namespace Lua
@@ -13,7 +14,7 @@ namespace Lua
     pushcclosure_t pushcclosure;
     setglobal_t    setglobal;
     getglobal_t    getglobal;
-    dobuffer_t     dobuffer;
+    dobuffer_t     dobuffer_raw;
     error_t        error;
 }
 
@@ -30,6 +31,15 @@ void Lua::Resolve()
     pushcclosure = Addr<pushcclosure_t>(Rva::lua_pushcclosure);
     setglobal    = Addr<setglobal_t>(Rva::lua_setglobal);
     getglobal    = Addr<getglobal_t>(Rva::lua_getglobal);
-    dobuffer     = Addr<dobuffer_t>(Rva::lua_dobuffer);
+    dobuffer_raw = Addr<dobuffer_t>(Rva::lua_dobuffer);
     error        = Addr<error_t>(Rva::lua_error);
+}
+
+int Lua::dobuffer(lua_State* L, const char* buf, size_t size, const char* name)
+{
+    Crash::Breadcrumb("lua", name, buf, size);
+    Crash::EnterLua();
+    const int rc = dobuffer_raw(L, buf, size, name);
+    Crash::LeaveLua();
+    return rc;
 }

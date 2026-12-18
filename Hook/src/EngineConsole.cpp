@@ -3,7 +3,8 @@
 // The retail game still creates the console object and its command tree (e.g. the "debugmenu"
 // directory with invincible, unlimitedammo, framerate, rendercollision, ToggleHolos, skipplayer...),
 // but nothing displays its output or lets you type into it. SWBFE:
-//   * hooks RedConsole::Print and mirrors every line into the SWBFE log/console as "[engine] ..."
+//   * hooks RedConsole::Print and sends every line to the SWBFE log/console as "[engine] ..." instead
+//     (the original would refresh the hidden on-screen console, which crashes after a map change)
 //   * executes command lines through RedConsole_Execute (from the SWBFE console with a leading '/',
 //     or from Lua with SWBFE_Exec("...")).
 #include "Hooks.h"
@@ -66,7 +67,12 @@ namespace
             if (g_capture) { if (!g_capture->empty()) *g_capture += '\n'; *g_capture += text; }
             if (!g_quiet) LOG("[engine] %s", text.c_str());
         }
-        oPrint(console, line);
+        // The original is deliberately NOT called. It stores the line in the console's 12-line buffer
+        // and then refreshes the console's on-screen text objects (0x67FDB0 -> 0x680060 -> 0x6A3EE0).
+        // Retail never shows that display, and after a map change its text objects are stale: the
+        // refresh then writes through a garbage pointer (crash at Battlefront.exe+0x6C0A8, seen
+        // 2026-12-18 after "debugmenu.invincible"). Nothing in the game reads the buffer back.
+        (void)console;
     }
 }
 
@@ -81,6 +87,7 @@ bool EngineConsole::Execute(const char* commandLine, std::string* output, bool q
     if (!console) return false;
     // The engine tokenises the line in place on a copy, but pass a writable buffer to be safe.
     std::string buf = commandLine;
+    Crash::Breadcrumb("engine command", commandLine);
     g_capture = output;
     g_quiet = quiet && output;
     Game::Addr<Execute_t>(Game::Rva::RedConsoleExecute)(console, buf.data());

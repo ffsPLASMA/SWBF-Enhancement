@@ -271,6 +271,13 @@ bool Hooks::InstallLuaHooks(const std::wstring& swbfeDir)
     return ok;
 }
 
+bool LuaUpdate::RunInNewest(const char* code, size_t len, const char* chunk)
+{
+    if (!State::luaReady || g_states.empty() || GetCurrentThreadId() != State::luaThreadId) return false;
+    RunIn(g_states.back(), code, len, chunk);
+    return true;
+}
+
 void LuaUpdate::Tick()
 {
     static ULONGLONG last = 0;

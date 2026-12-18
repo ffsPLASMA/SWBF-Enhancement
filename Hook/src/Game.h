@@ -71,6 +71,10 @@ namespace Game
         // only calls it while the pause menu is open, so toggling during play changes the controls but
         // not the view, and turning it off after leaving the pause menu never switches the view back.
         constexpr Func SetFreeCameraView { "SetFreeCameraView",   0x142D90, {0x55,0x8B,0xEC,0x53,0x8A,0x5D,0x08,0x38} };
+        // void __thiscall Character::OnDeath() -- called by the soldier's death code (0x4C2310) for the
+        // character that owned it. Reads the killer from the health object's last-damage record and
+        // posts the "killed / teamkill / suicide / died" HUD message. Hooked for the Lua death event.
+        constexpr Func CharacterOnDeath  { "Character::OnDeath",  0x09B360, {0x55,0x8B,0xEC,0x83,0xEC,0x0C,0x57,0x8B} };
         constexpr uint32_t FreeCameraViewOn  = 0x4E6D5B; // bool, last value passed to SetFreeCameraView
         constexpr uint32_t CameraManager     = 0x4A1F80; // CameraManager* (null outside a match)
         constexpr uint32_t PlayerControllers = 0x47A6FC; // PlayerController[] (0x24 bytes each), +0x19 = free cam on
@@ -109,7 +113,7 @@ namespace Game
         Rva::RegisterScriptCallbacks, Rva::LuaPrint, Rva::LuaAlert, Rva::GameWndProc,
         Rva::RedConsolePrint, Rva::RedConsoleExecute, Rva::RedConsoleCreate, Rva::DoConsoleCmd,
         Rva::FreeCamUp, Rva::FreeCamDown, Rva::FreeCamMoveFaster, Rva::FreeCamMoveSlower,
-        Rva::FreeCamTurnFaster, Rva::FreeCamTurnSlower, Rva::SetFreeCameraView,
+        Rva::FreeCamTurnFaster, Rva::FreeCamTurnSlower, Rva::SetFreeCameraView, Rva::CharacterOnDeath,
         Rva::lua_gettop, Rva::lua_settop, Rva::lua_tostring, Rva::lua_tonumber, Rva::lua_isnumber,
         Rva::lua_pushnumber, Rva::lua_pushstring, Rva::lua_pushcclosure, Rva::lua_setglobal,
         Rva::lua_getglobal, Rva::lua_dobuffer, Rva::lua_error, Rva::lua_close,

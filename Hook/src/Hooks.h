@@ -48,6 +48,9 @@ namespace EngineConsole
 namespace LuaUpdate
 {
     void Tick();
+    // Runs a chunk in the newest open Lua state (during a match, the one that keeps running).
+    // Game thread only. Returns false if there is no state.
+    bool RunInNewest(const char* code, size_t len, const char* chunk);
 }
 
 // Interactive Lua console: lines typed into the console window are executed in the game's Lua state.
@@ -65,4 +68,34 @@ namespace Units
 {
     // Registers SWBFE_CharList, SWBFE_GetPos, SWBFE_SetPos, ... (Units.cpp) in a Lua state.
     void Register(lua_State* L);
+
+    struct CharSnap
+    {
+        int   team;
+        int   alive;      // has a body with health > 0
+        float hp, maxHp;
+        float pos[3];
+        int   attacker;   // index of the last character that damaged it, or -1
+    };
+    int  Count();                               // character slots (0 outside a match)
+    int  IndexOf(const void* character);        // Character* -> index, or -1
+    bool Snapshot(int index, CharSnap* out);    // false if the slot is unused
+}
+
+// Game events for Lua (Events.cpp): spawn, death (with killer), damage.
+namespace Events
+{
+    bool Install();     // hooks Character::OnDeath
+    void OnPresent();   // game thread, every frame: detects spawns/damage, delivers queued events
+}
+
+// Crash handler (Crash.cpp): on an unhandled exception writes a report to the log
+// (exception, registers, call stack, recent SWBFE activity) and a minidump to SWBFE\crashes.
+namespace Crash
+{
+    void Install(const std::wstring& swbfeDir);
+    // Records what SWBFE is doing (kept in a small ring, shown in the crash report).
+    void Breadcrumb(const char* kind, const char* name, const char* text = nullptr, size_t len = 0);
+    void EnterLua();
+    void LeaveLua();
 }

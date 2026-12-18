@@ -79,7 +79,7 @@ them with `if SWBFE_IsNewestState() then ... end`, because the update runs in ev
 
 The character manager is a global pointer at RVA `0x62EA50`. It holds the character array
 (`+0x3C`, count at `+0x38`, 0xE8 bytes per character) and eight team objects (`+0x18`). Each
-character stores its name at `+0x1C` and the object it controls at `+0xB4`. That object's
+character stores its name at `+0x1C`, its team at `+0xA0` and the object it controls at `+0xB4`. That object's
 virtual functions give the game object, and the game object's virtual functions read and write
 its transform and velocity. Health lives at game object `+0x08`; `SWBFE_SetHealth` calls the
 game's own setter at RVA `0xC80A0`.

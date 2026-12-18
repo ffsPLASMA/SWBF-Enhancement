@@ -105,6 +105,8 @@ if defined SWBF_GAMEDATA xcopy /E /I /Y /Q "$(SolutionDir)SWBFE" "%SWBF_GAMEDATA
     <ClCompile Include="src\DebugMenu.cpp" />
     <ClCompile Include="src\FreeCam.cpp" />
     <ClCompile Include="src\Units.cpp" />
+    <ClCompile Include="src\Events.cpp" />
+    <ClCompile Include="src\Crash.cpp" />
     <ClCompile Include="src\WindowHooks.cpp" />
     <ClCompile Include="src\D3D9Hooks.cpp" />
     <ClCompile Include="..\external\minhook\src\buffer.c">

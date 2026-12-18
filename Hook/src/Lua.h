@@ -31,7 +31,9 @@ namespace Lua
     extern pushcclosure_t pushcclosure;
     extern setglobal_t    setglobal;
     extern getglobal_t    getglobal;
-    extern dobuffer_t     dobuffer;
+    extern dobuffer_t     dobuffer_raw;
+    // lua_dobuffer, plus a crash-log breadcrumb (chunk name and the start of the code).
+    int dobuffer(lua_State* L, const char* buf, size_t size, const char* name);
     extern error_t        error;
 
     void Resolve();

@@ -7,14 +7,16 @@
 //     +0x3C  Character* array    stride 0xE8
 //   Character
 //     +0x1C  wchar_t name[64]
-//     +0x9C  int     index       (<0 = slot unused)
+//     +0x9C  int     player number (-1 for bots)
+//     +0xA0  int     team
 //     +0xB4  Controllable* unit  (null = dead / not spawned). vt+0x04 Kill(), vt+0x14 GetGameObject()
 //   GameObject (soldier or vehicle)
 //     vt+0x38 GetMatrix() -> float[16] (rows right, up, forward, position)
 //     vt+0x3C SetMatrix(const float*)  (teleports, updates collision)
 //     vt+0x40 GetVelocity() -> float[3]
 //     vt+0x44 SetVelocity(const float*)
-//     +0x08  health object: [+4] current, [+8] max, SetHealth thiscall at RVA 0xC80A0
+//     +0x08  health object: [+4] current, [+8] max, SetHealth thiscall at RVA 0xC80A0,
+//            +0x20 last damage {Character* attacker, int team, ...}
 //
 // All memory access goes through small helpers guarded by SEH, so a wrong guess fails the call
 // (returns nil) instead of crashing the game.
@@ -41,8 +43,7 @@ namespace
     constexpr uintptr_t kRvaCharMgr   = 0x62EA50;
     constexpr uintptr_t kRvaSetHealth = 0x0C80A0;
     constexpr int       kCharStride   = 0xE8;
-    constexpr int       kMaxTeams     = 8;
-    constexpr float     kPi           = 3.14159265f;
+        constexpr float     kPi           = 3.14159265f;
 
     using GetObj_t   = void*  (__thiscall*)(void*);
     using Kill_t     = void   (__thiscall*)(void*);
@@ -83,9 +84,9 @@ namespace
             const uintptr_t m = Mgr();
             if (m && i >= 0 && i < *reinterpret_cast<int*>(m + 0x38))
             {
+                // Slots are handed out in order (0x61F530), so every index below the count is in use.
                 const uintptr_t arr = *reinterpret_cast<uintptr_t*>(m + 0x3C);
-                const uintptr_t c = arr + static_cast<uintptr_t>(i) * kCharStride;
-                if (arr && *reinterpret_cast<int*>(c + 0x9C) == i) ch = c;
+                if (arr) ch = arr + static_cast<uintptr_t>(i) * kCharStride;
             }
         }
         SAFE_EXCEPT { ch = 0; }
@@ -108,23 +109,11 @@ namespace
         return e;
     }
 
-    // Team index of character i (0..7), or -1.
+    // Team number of character i, or -1. Character::GetTeam (0x47B950) reads +0xA0.
     int CharTeam(int i)
     {
         int team = -1;
-        SAFE_TRY
-        {
-            const uintptr_t m = Mgr(), c = Char(i);
-            for (int t = 0; m && c && t < kMaxTeams && team < 0; ++t)
-            {
-                const uintptr_t tm = *reinterpret_cast<uintptr_t*>(m + 0x18 + t * 4);
-                if (!tm) continue;
-                const int n = *reinterpret_cast<int*>(tm + 0x2C);
-                const uintptr_t* mem = *reinterpret_cast<uintptr_t**>(tm + 0x34);
-                for (int k = 0; mem && k < n && k < 1024; ++k)
-                    if (mem[k] == c) { team = t; break; }
-            }
-        }
+        SAFE_TRY { const uintptr_t c = Char(i); team = c ? *reinterpret_cast<int*>(c + 0xA0) : -1; }
         SAFE_EXCEPT { team = -1; }
         return team;
     }
@@ -433,6 +422,55 @@ namespace
         Lua::pushnumber(L, 1.0f);
         return 1;
     }
+}
+
+int Units::Count() { return CharCount(); }
+
+int Units::IndexOf(const void* character)
+{
+    int idx = -1;
+    SAFE_TRY
+    {
+        const uintptr_t m = Mgr();
+        const uintptr_t c = reinterpret_cast<uintptr_t>(character);
+        if (m && c)
+        {
+            const uintptr_t arr = *reinterpret_cast<uintptr_t*>(m + 0x3C);
+            const int n = *reinterpret_cast<int*>(m + 0x38);
+            if (arr && c >= arr && (c - arr) % kCharStride == 0 && static_cast<int>((c - arr) / kCharStride) < n)
+                idx = static_cast<int>((c - arr) / kCharStride);
+        }
+    }
+    SAFE_EXCEPT { idx = -1; }
+    return idx;
+}
+
+bool Units::Snapshot(int i, Units::CharSnap* out)
+{
+    bool ok = false;
+    SAFE_TRY
+    {
+        const uintptr_t c = Char(i);
+        if (c)
+        {
+            out->team = *reinterpret_cast<int*>(c + 0xA0);
+            out->alive = 0; out->hp = out->maxHp = 0.0f; out->attacker = -1;
+            out->pos[0] = out->pos[1] = out->pos[2] = 0.0f;
+            uint8_t* e = static_cast<uint8_t*>(Entity(i));
+            if (e)
+            {
+                out->hp    = *reinterpret_cast<float*>(e + 8 + 4);
+                out->maxHp = *reinterpret_cast<float*>(e + 8 + 8);
+                out->alive = out->hp > 0.0f;
+                const float* m = VFn<GetMat_t>(e, 0x38)(e);
+                if (m) { out->pos[0] = m[12]; out->pos[1] = m[13]; out->pos[2] = m[14]; }
+                out->attacker = Units::IndexOf(*reinterpret_cast<void**>(e + 8 + 0x20));
+            }
+            ok = true;
+        }
+    }
+    SAFE_EXCEPT { ok = false; }
+    return ok;
 }
 
 void Units::Register(lua_State* L)

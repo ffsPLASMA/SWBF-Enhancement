@@ -28,6 +28,7 @@ Every Lua function available in the Steam `Battlefront.exe` (Lua 4.0.1, numbers 
 | `SWBFE_SetShared(key: string, value: string?)` / `SWBFE_GetShared(key) -> string|nil` | A string store shared by all Lua states. A nil value deletes the key. |
 | `SWBFE_OnMapLoad(fn: function)` *(05_mapload.lua)* | Calls `fn()` in the mission script's state, right after the map's own `ScriptInit`. |
 | Characters, position, velocity, rotation, health | `SWBFE_CharList`, `SWBFE_GetPos`, `SWBFE_SetPos`, `SWBFE_Kill` and more. See LuaUnits.md. |
+| Events (spawn, death, damage) | `SWBFE_On(event, fn)`, `SWBFE_Off(id)`, `SWBFE_ClearEvents`. See LuaEvents.md. |
 
 ## Game: mission setup (55)
 

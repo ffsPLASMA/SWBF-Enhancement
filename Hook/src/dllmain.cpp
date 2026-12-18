@@ -44,6 +44,7 @@ namespace
             return 1;
         }
 
+        Crash::Install(swbfeDir);
         Hooks::InstallWindowHooks();
         Hooks::InstallD3D9Hooks();
 
@@ -65,6 +66,7 @@ namespace
         Hooks::InstallGameWindowHooks();
         Hooks::InstallEngineConsoleHooks();
         Hooks::InstallFreeCamHooks();
+        Events::Install();
         LOG("Initialisation complete.");
         return 0;
     }
@@ -81,6 +83,8 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID)
         break;
     case DLL_PROCESS_DETACH:
         // Process is exiting: do not unhook (other threads are already gone), just flush the log.
+        // If the log ends without this line, the game was terminated without a normal exit.
+        LOG("Game is exiting normally (DLL unloaded).");
         Log::Shutdown();
         break;
     }
