@@ -67,6 +67,7 @@ namespace
         Hooks::InstallEngineConsoleHooks();
         Hooks::InstallFreeCamHooks();
         Events::Install();
+        Props::Install();
         LOG("Initialisation complete.");
         return 0;
     }

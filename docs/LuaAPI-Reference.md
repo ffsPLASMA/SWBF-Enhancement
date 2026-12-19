@@ -29,17 +29,18 @@ Every Lua function available in the Steam `Battlefront.exe` (Lua 4.0.1, numbers 
 | `SWBFE_OnMapLoad(fn: function)` *(05_mapload.lua)* | Calls `fn()` in the mission script's state, right after the map's own `ScriptInit`. |
 | Characters, position, velocity, rotation, health | `SWBFE_CharList`, `SWBFE_GetPos`, `SWBFE_SetPos`, `SWBFE_Kill` and more. See LuaUnits.md. |
 | Events (spawn, death, damage) | `SWBFE_On(event, fn)`, `SWBFE_Off(id)`, `SWBFE_ClearEvents`. See LuaEvents.md. |
+| Bonuses, scale, damage, friendly fire, gravity, light, fog, spawning | `SWBFE_Spawn`, `SWBFE_SetBonus`, `SWBFE_SetScale`, `SWBFE_SetDamageTaken`, `SWBFE_SetDamageDealt`, `SWBFE_SetTeamDamage`, `SWBFE_SetGravity`, `SWBFE_SetSunColor`, `SWBFE_SetFog` and more. See LuaProps.md. |
 
 ## Game: mission setup (55)
 
 | Function | Parameters | Returns | Description |
 |---|---|---|---|
-| `ActivateBonus` | `team`: number (0 if omitted)<br>`bonus`: string (may be omitted) | nothing | Activates a team bonus (e.g. galactic conquest bonuses) by name. |
+| `ActivateBonus` | `team`: number<br>`bonus`: string, case-insensitive. Confirmed names: `"medical_supplies"`, `"hero"`, `"reserves"`, `"sabotage"`, `"sneak_attack"`, `"training"` | nothing | Switches on a Galactic Conquest planet bonus for a team. Stock missions only use `ActivateBonus(team, "HERO")`, which makes the team's hero (SetHeroClass) available. The game knows 8 bonus bits; the names for Sensor Jam and one unused "supplies" bonus are unknown. Use `ScriptCB_MetagameSetBonus` or `SWBFE_SetBonus` for those. Unknown names are ignored. See LuaParameters.md. |
 | `AddBleedThreshold` | `team`: number (0 if omitted)<br>`threshold`: number (0 if omitted)<br>`rate`: number (0 if omitted) | nothing | Adds a reinforcement bleed rule (team, threshold, rate). |
 | `AddCameraShot` | `qw`: number (0 if omitted)<br>`qx`: number (0 if omitted)<br>`qy`: number (0 if omitted)<br>`qz`: number (0 if omitted)<br>`x`: number (0 if omitted)<br>`y`: number (0 if omitted)<br>`z`: number (0 if omitted) | nothing | Adds a camera position for the spawn/overview screen: rotation quaternion (w, x, y, z) followed by position (x, y, z). |
-| `AddDeathRegion` | `region`: string (may be omitted) | nothing | Turns a named region into an instant-death zone. |
-| `AddMissionObjective` | `team`: number (0 if omitted)<br>`arg2`: string (may be omitted)<br>`arg3`: string (may be omitted) | nothing | Adds a mission objective text for a team. |
-| `AddUnitClass` | `team`: number (0 if omitted)<br>`class`: string (may be omitted)<br>`count`: number (0 if omitted) | nothing | Adds a unit class (ODF name) to a team, with the number of bots that use it. |
+| `AddDeathRegion` | `region`: string | nothing | Makes a region of the map's world file (.rgn) kill anyone who enters it. The name must exist in the loaded map. Stock names: `"DeathRegion"`, `"DeathRegion2"`, `"deathregion"`, `"Death"`, `"Water"`, `"Waterfall"`, `"FalltoDeath"`, `"Sarlac01"`. |
+| `AddMissionObjective` | `team`: number<br>`color`: string, `"orange"` or `"red"` in stock scripts<br>`text`: string, a localization key such as `"level.tat1.objectives.1"` | nothing | Adds a line to the team's objective list. Stock missions use `"orange"` for the first (main) objective and `"red"` for the others. The text is looked up in the localization tables, so it must be a key, not plain text. |
+| `AddUnitClass` | `team`: number<br>`class`: string, a soldier ODF name loaded with ReadDataFile, e.g. `"rep_inf_clone_trooper"`<br>`count`: number, optional (0 if omitted) | nothing | Adds a unit class to the team's spawn list. `count` is how many of the team's bots use this class. Stock classes are listed in LuaParameters.md. |
 | `AddWalkerType` | `legPairs`: number (0 if omitted)<br>`count`: number (0 if omitted) | nothing | Reserves memory for walkers (leg-pair count, number of walkers). |
 | `ClearWalkers` | none | nothing | Removes all walker type registrations. |
 | `ReadDataFile` | `file`: string<br>`...`: more: string | nothing | Loads a .lvl file (path relative to GameData\Data\_lvl_pc, e.g. "tat\\tat2.lvl"). Extra string arguments select sub-sections inside the file (e.g. unit classes). |
@@ -56,12 +57,12 @@ Every Lua function available in the Steam `Battlefront.exe` (Lua 4.0.1, numbers 
 | `SetCarrierClass` | `team`: number (0 if omitted)<br>`class`: string (may be omitted) | nothing | Sets the carrier (transport) class used by a team. |
 | `SetDefenderSnipeRange` | `arg1`: number (whole) | nothing | Snipe range for the defending team's AI. |
 | `SetDenseEnvironment` | `flag`: string | nothing | "true"/"false": tells the AI the map is dense (forest etc.). |
-| `SetEnemyTeamDifficulty` | `arg1`: number (whole) | nothing | AI difficulty of the enemy team. |
+| `SetEnemyTeamDifficulty` | `level`: number (whole), clamped to 1..20 | nothing | AI skill level of the enemy team (accuracy, reaction and so on, interpolated from tables in the game). Which direction is harder is not confirmed yet. The ...Easy/...Medium/...Hard variants below take an offset (stock scripts use -11 to +6) that is applied for that difficulty setting. |
 | `SetEnemyTeamDifficultyEasy` | `arg1`: number (whole) | nothing | Sets enemy team difficulty easy. *(from name)* |
 | `SetEnemyTeamDifficultyHard` | `arg1`: number (whole) | nothing | Sets enemy team difficulty hard. *(from name)* |
 | `SetEnemyTeamDifficultyMedium` | `arg1`: number (whole) | nothing | Sets enemy team difficulty medium. *(from name)* |
 | `SetFishType` | `index`: number (0 if omitted)<br>`size`: number (0 if omitted)<br>`texture`: string (may be omitted) | nothing | Defines an ambient fish type (index, size, texture). |
-| `SetHeroClass` | `team`: number (0 if omitted)<br>`class`: string (may be omitted) | nothing | Sets the hero unit class (ODF name) of a team. |
+| `SetHeroClass` | `team`: number<br>`class`: string, a hero ODF name, e.g. `"imp_inf_darthvader"`, `"all_inf_lukeskywalker"`, `"all_inf_lukeskywalkersnow"`, `"cis_inf_countdooku"`, `"rep_inf_macewindu"` | nothing | Sets the team's hero class. The hero only appears once the bonus is active: stock scripts call `ActivateBonus(team, "HERO")` right after. The class must be loaded with ReadDataFile. |
 | `SetHistorical` | none | nothing | Marks the mission as a historical battle. |
 | `SetLevelModelMem` | `arg1`: number (0 if omitted) | nothing | Model memory budget for the level. |
 | `SetMaxFlyHeight` | `arg1`: number (0 if omitted) | nothing | Highest altitude AI aircraft fly at. |
@@ -78,14 +79,14 @@ Every Lua function available in the Steam `Battlefront.exe` (Lua 4.0.1, numbers 
 | `SetPlayerTeamDifficultyMedium` | `arg1`: number (whole) | nothing | Sets player team difficulty medium. *(from name)* |
 | `SetReinforcementCount` | `team`: number (0 if omitted)<br>`count`: number (0 if omitted) | nothing | Reinforcement tickets of a team (-1 = unlimited). |
 | `SetSpawnDelay` | `arg1`: number (0 if omitted)<br>`arg2`: number (0 if omitted) | nothing | Sets the respawn delay values. |
-| `SetState` | `arg1`: string (may be omitted) | nothing | Sets a named level/world state. |
+| `SetState` | `state`: string, `"shell"` or `"mission"` (case-insensitive) | nothing | Tells the engine whether the current Lua state is the front-end (`"shell"`) or a match (`"mission"`). Some callbacks check it, e.g. ScriptCB_PlayerSuicide only works in `"mission"`. Any other value clears the state. Not used by the stock scripts that ship in .lvl files; do not call it in normal scripts. |
 | `SetStationaryWaitTime` | `arg1`: number (0 if omitted) | nothing | How long AI stays at a stationary position. |
 | `SetStayInTurrets` | `arg1`: number (0 if omitted) | nothing | Whether AI stays in turrets. |
 | `SetTeamAggressiveness` | `team`: number (0 if omitted)<br>`value`: number (0 if omitted) | nothing | Sets how aggressively a team's AI behaves (0..1). |
 | `SetTeamAsEnemy` | `team`: number (0 if omitted)<br>`otherTeam`: number (0 if omitted) | nothing | Makes team a hostile towards team b. |
 | `SetTeamAsFriend` | `team`: number (0 if omitted)<br>`otherTeam`: number (0 if omitted) | nothing | Makes team a friendly towards team b. |
 | `SetTeamAsNeutral` | `team`: number (0 if omitted)<br>`otherTeam`: number (0 if omitted) | nothing | Makes team a neutral towards team b. |
-| `SetTeamIcon` | `team`: number (0 if omitted)<br>`icon`: string (may be omitted) | nothing | Sets the icon texture name shown for a team. |
+| `SetTeamIcon` | `team`: number<br>`icon`: string, a texture name, stock: `"all_icon"`, `"imp_icon"`, `"cis_icon"`, `"rep_icon"`, `"GAR_icon"` | nothing | Sets the team's icon texture. The texture must be in a loaded .lvl (the side .lvl files contain them). |
 | `SetTeamName` | `team`: number (0 if omitted)<br>`name`: string (may be omitted) | nothing | Names a team (e.g. SetTeamName(1, "rep")); the name selects the team's faction/localisation. |
 | `SetUnitCount` | `team`: number (0 if omitted)<br>`count`: number (0 if omitted) | nothing | Number of units of a team on the battlefield at once. |
 | `SetUrbanEnvironment` | `flag`: string | nothing | "true"/"false": tells the AI the map is urban. |
@@ -194,7 +195,7 @@ Every Lua function available in the Steam `Battlefront.exe` (Lua 4.0.1, numbers 
 | `ScriptCB_Logout` | none | nothing | Logs out. *(from name)* |
 | `ScriptCB_MarkCurrentProfile` | none | nothing | Marks current profile. *(from name)* |
 | `ScriptCB_MarkMemoryCard` | none | nothing | Marks memory card. *(from name)* |
-| `ScriptCB_MetagameSetBonus` | none | nothing | Handles metagame set bonus. *(from name)* |
+| `ScriptCB_MetagameSetBonus` | `team`: number<br>`bonus`: string, exactly one of `"None"`, `"Regeneration"`, `"SensorJam"`, `"Hero"`, `"Reinforcements"`, `"Sabotage"`, `"SneakAttack"`, `"AdvancedTraining"` (exactly 2 arguments) | nothing | Replaces the team's Galactic Conquest bonuses with this one (clears the others first). See LuaParameters.md. |
 | `ScriptCB_NextToolTipState` | none | ? | Moves to the next tool tip state. *(from name)* |
 | `ScriptCB_PersonalStatsSetTitles` | `arg1`: number<br>`arg2`: number | nothing | Handles personal stats set titles. *(from name)* |
 | `ScriptCB_PrevToolTipState` | none | ? | Moves to the previous tool tip state. *(from name)* |

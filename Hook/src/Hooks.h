@@ -79,6 +79,9 @@ namespace Units
     };
     int  Count();                               // character slots (0 outside a match)
     int  IndexOf(const void* character);        // Character* -> index, or -1
+    int  IndexOfEntity(const void* entity);     // game object (soldier/vehicle) -> index of its controller, or -1
+    void* EntityOf(int index);                  // game object the character controls, or nullptr
+    void* UnitOf(int index);                    // Controllable* of the character, or nullptr
     bool Snapshot(int index, CharSnap* out);    // false if the slot is unused
 }
 
@@ -98,4 +101,11 @@ namespace Crash
     void Breadcrumb(const char* kind, const char* name, const char* text = nullptr, size_t len = 0);
     void EnterLua();
     void LeaveLua();
+}
+
+// Character/world properties (Props.cpp): bonuses, scale, damage multipliers, gravity.
+namespace Props
+{
+    bool Install();                 // hooks Health::ApplyDamage
+    void Register(lua_State* L);
 }

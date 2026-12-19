@@ -75,6 +75,20 @@ namespace Game
         // character that owned it. Reads the killer from the health object's last-damage record and
         // posts the "killed / teamkill / suicide / died" HUD message. Hooked for the Lua death event.
         constexpr Func CharacterOnDeath  { "Character::OnDeath",  0x09B360, {0x55,0x8B,0xEC,0x83,0xEC,0x0C,0x57,0x8B} };
+        // void __thiscall Health::ApplyDamage(const DamageDesc* d, int flags, float scale, void*, void*)
+        // `this` is the health object at game object +8. d+0 = attacker Character*, d+4 = attacker team,
+        // d+0x10 = base damage, d+0x14 + armorType*4 = per-armour multipliers. Damage = base * scale,
+        // times the team-damage factor below for friendly fire. Hooked for damage multipliers (Props.cpp).
+        constexpr Func HealthApplyDamage { "Health::ApplyDamage", 0x0C71A0, {0x55,0x8B,0xEC,0x83,0xEC,0x10,0x53,0x56} };
+        constexpr Func ModelSetBoneScale { "Model::SetBoneScale", 0x308640, {0x55,0x8B,0xEC,0xFF,0x75,0x08,0xE8,0x3D} };
+        constexpr Func FindEntityClass   { "FindEntityClass", 0x0CCE30, {0x55,0x8B,0xEC,0x51,0x56,0xB9,0x5C,0xE5} };
+        constexpr Func LoadDataFile      { "LoadDataFile", 0x16B430, {0x55,0x8B,0xEC,0x83,0xEC,0x4C,0x53,0x56} };
+        constexpr uint32_t EntityPool        = 0x5AC0B8; // [+0x38] used, [+0x34] capacity (0x4B8190 = IsFull)
+        constexpr uint32_t SoldierClassVtbl  = 0x416788; // EntitySoldierClass vtable (RTTI-checked)
+        constexpr uint32_t TeamDamageFactor  = 0x477C64; // float, friendly-fire damage multiplier
+        constexpr uint32_t GravityNeg        = 0x414520; // float -9.8 (.rdata), read by soldier/ordnance physics
+        constexpr uint32_t GravityPos        = 0x414514; // float +9.8 (.rdata)
+        constexpr uint32_t BonusMasks        = 0x58A2FC; // uint32 per team, GC bonus bits
         constexpr uint32_t FreeCameraViewOn  = 0x4E6D5B; // bool, last value passed to SetFreeCameraView
         constexpr uint32_t CameraManager     = 0x4A1F80; // CameraManager* (null outside a match)
         constexpr uint32_t PlayerControllers = 0x47A6FC; // PlayerController[] (0x24 bytes each), +0x19 = free cam on
@@ -113,7 +127,7 @@ namespace Game
         Rva::RegisterScriptCallbacks, Rva::LuaPrint, Rva::LuaAlert, Rva::GameWndProc,
         Rva::RedConsolePrint, Rva::RedConsoleExecute, Rva::RedConsoleCreate, Rva::DoConsoleCmd,
         Rva::FreeCamUp, Rva::FreeCamDown, Rva::FreeCamMoveFaster, Rva::FreeCamMoveSlower,
-        Rva::FreeCamTurnFaster, Rva::FreeCamTurnSlower, Rva::SetFreeCameraView, Rva::CharacterOnDeath,
+        Rva::FreeCamTurnFaster, Rva::FreeCamTurnSlower, Rva::SetFreeCameraView, Rva::CharacterOnDeath, Rva::HealthApplyDamage, Rva::ModelSetBoneScale, Rva::FindEntityClass, Rva::LoadDataFile,
         Rva::lua_gettop, Rva::lua_settop, Rva::lua_tostring, Rva::lua_tonumber, Rva::lua_isnumber,
         Rva::lua_pushnumber, Rva::lua_pushstring, Rva::lua_pushcclosure, Rva::lua_setglobal,
         Rva::lua_getglobal, Rva::lua_dobuffer, Rva::lua_error, Rva::lua_close,

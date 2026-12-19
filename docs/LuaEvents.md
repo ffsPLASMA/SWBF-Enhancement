@@ -4,7 +4,7 @@ Scripts can listen for things that happen during a match: a character spawning, 
 damage. The listener gets a table with the details. Events are raised by SWBFE.dll
 (`Hook/src/Events.cpp`), and the listener functions come from `SWBFE/scripts/07_events.lua`.
 
-> **Status: untested in game.** Deaths come from a hook on the game's own death handler. Spawns
+> **Status: confirmed working in game (2026-12-18).** Deaths come from a hook on the game's own death handler. Spawns
 > and damage are found by checking every character once per frame.
 
 ## Listening

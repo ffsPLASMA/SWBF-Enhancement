@@ -426,6 +426,19 @@ namespace
 
 int Units::Count() { return CharCount(); }
 
+void* Units::EntityOf(int index) { return Entity(index); }
+
+void* Units::UnitOf(int index) { return Unit(index); }
+
+int Units::IndexOfEntity(const void* entity)
+{
+    if (!entity) return -1;
+    const int n = CharCount();
+    for (int i = 0; i < n; ++i)
+        if (Entity(i) == entity) return i;
+    return -1;
+}
+
 int Units::IndexOf(const void* character)
 {
     int idx = -1;
