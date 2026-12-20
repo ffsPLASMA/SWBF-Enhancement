@@ -18,11 +18,17 @@ The DLL uses [MinHook](https://github.com/TsudaKageyu/minhook) (vendored in `ext
 
 1. Open `SWBFEnhancement.sln` in Visual Studio 2022 (workload "Desktop development with C++").
 2. Pick **Release | x86** and build. Everything is 32-bit because the game is.
-3. Output lands in `bin\Release\`: `SWBFELauncher.exe`, `SWBFE.dll`, `SWBFE.ini`, `SWBFE\scripts\`.
+3. Output lands in `bin\Release\`: `SWBFELauncher.exe`, `SWBFE.dll`, `SWBFE.ini`, `SWBFE\scripts\`, `LvlViewer.exe`.
 
 Optional: set the environment variable `SWBF_GAMEDATA` to the game's `GameData` folder
 (e.g. `C:\Program Files (x86)\Steam\steamapps\common\Star Wars Battlefront (Classic 2004)\GameData`)
 before starting Visual Studio, and every build copies the files there automatically.
+
+## LvlViewer
+
+`LvlViewer.exe` is a standalone browser for the game's `.lvl` files (chunk tree, texture/model/sound previews,
+reconstructed ODF and effect files, Lua disassembly, exports to TGA/DDS/OBJ/WAV). See `LvlViewer/README.md`
+and the format notes in `docs/LvlFormat.md`.
 
 ## Running
 
@@ -58,6 +64,7 @@ Steam must be running. Logs go to `SWBFE\swbfe.log` next to the DLL.
 ```
 SWBFEnhancement.sln
 Launcher/        SWBFELauncher.exe  (CreateProcess suspended + LoadLibraryW injection)
+LvlViewer/       LvlViewer.exe      (standalone .lvl browser; see LvlViewer/README.md)
 Hook/src/        SWBFE.dll          (MinHook detours, Lua bindings, D3D9 + window hooks)
 external/minhook vendored MinHook sources
 SWBFE.ini        settings for launcher and DLL
