@@ -48,6 +48,70 @@ static int Bpp(uint32_t f) {
     }
 }
 
+int BytesPerPixel(uint32_t f) { return Bpp(f) / 8; }
+
+uint32_t XboxToPcFormat(uint32_t x, bool& swizzled) {
+    swizzled = true;
+    switch (x) {
+    case 0x00: case 0x01: return FMT_L8;          // L8, AL8 (alpha = luminance)
+    case 0x02: return FMT_A1R5G5B5;
+    case 0x03: return FMT_X1R5G5B5;
+    case 0x04: return FMT_A4R4G4B4;
+    case 0x05: return FMT_R5G6B5;
+    case 0x06: return FMT_A8R8G8B8;
+    case 0x07: return FMT_X8R8G8B8;
+    case 0x19: return FMT_A8;
+    case 0x1A: return FMT_A8L8;
+    case 0x28: return FMT_V8U8;
+    case 0x3A: return FMT_Q8W8V8U8;
+    default: break;
+    }
+    swizzled = false;
+    switch (x) {
+    case 0x0C: return FMT_DXT1;
+    case 0x0E: return FMT_DXT3;                   // Xbox DXT2/DXT3
+    case 0x0F: return FMT_DXT5;                   // Xbox DXT4/DXT5
+    case 0x10: return FMT_A1R5G5B5;               // LIN_ (linear) variants
+    case 0x11: return FMT_R5G6B5;
+    case 0x12: return FMT_A8R8G8B8;
+    case 0x13: case 0x1B: return FMT_L8;
+    case 0x1C: return FMT_X1R5G5B5;
+    case 0x1D: return FMT_A4R4G4B4;
+    case 0x1E: return FMT_X8R8G8B8;
+    case 0x1F: return FMT_A8;
+    case 0x20: return FMT_A8L8;
+    default: return 0;
+    }
+}
+
+std::string XboxFormatName(uint32_t x) {
+    bool sw;
+    uint32_t pc = XboxToPcFormat(x, sw);
+    char b[48];
+    if (!pc) { std::snprintf(b, sizeof b, "Xbox format 0x%02X", x); return b; }
+    return D3DFormatName(pc) + (sw ? " (Xbox, swizzled)" : " (Xbox)");
+}
+
+void Unswizzle(const uint8_t* src, uint8_t* dst, int w, int h, int bpp) {
+    // Xbox swizzle: the bits of x and y are interleaved (x first) while both still have bits left
+    uint32_t mx = 0, my = 0;
+    for (uint32_t i = 1, bit = 1; i < uint32_t(w) || i < uint32_t(h); i <<= 1) {
+        if (i < uint32_t(w)) { mx |= bit; bit <<= 1; }
+        if (i < uint32_t(h)) { my |= bit; bit <<= 1; }
+    }
+    auto spread = [](uint32_t v, uint32_t mask) {
+        uint32_t r = 0;
+        for (uint32_t m = mask; m && v; m &= m - 1, v >>= 1)
+            if (v & 1) r |= m & ~(m - 1);
+        return r;
+    };
+    for (int y = 0; y < h; ++y) {
+        uint32_t oy = spread(uint32_t(y), my);
+        for (int x = 0; x < w; ++x)
+            std::memcpy(dst + (size_t(y) * w + x) * bpp, src + size_t(spread(uint32_t(x), mx) | oy) * bpp, size_t(bpp));
+    }
+}
+
 size_t SurfaceSize(uint32_t f, int w, int h) {
     if (f == FMT_DXT1) return size_t((w + 3) / 4) * ((h + 3) / 4) * 8;
     if (f == FMT_DXT2 || f == FMT_DXT3 || f == FMT_DXT4 || f == FMT_DXT5) return size_t((w + 3) / 4) * ((h + 3) / 4) * 16;

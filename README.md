@@ -18,7 +18,7 @@ The DLL uses [MinHook](https://github.com/TsudaKageyu/minhook) (vendored in `ext
 
 1. Open `SWBFEnhancement.sln` in Visual Studio 2022 (workload "Desktop development with C++").
 2. Pick **Release | x86** and build. Everything is 32-bit because the game is.
-3. Output lands in `bin\Release\`: `SWBFELauncher.exe`, `SWBFE.dll`, `SWBFE.ini`, `SWBFE\scripts\`, `LvlViewer.exe`.
+3. Output lands in `bin\Release\`: `SWBFELauncher.exe`, `SWBFE.dll`, `SWBFE.ini`, `SWBFE\scripts\`, `LvlViewer.exe`, `LvlEditor.exe`.
 
 Optional: set the environment variable `SWBF_GAMEDATA` to the game's `GameData` folder
 (e.g. `C:\Program Files (x86)\Steam\steamapps\common\Star Wars Battlefront (Classic 2004)\GameData`)
@@ -29,6 +29,13 @@ before starting Visual Studio, and every build copies the files there automatica
 `LvlViewer.exe` is a standalone browser for the game's `.lvl` files (chunk tree, texture/model/sound previews,
 reconstructed ODF and effect files, Lua disassembly, exports to TGA/DDS/OBJ/WAV). See `LvlViewer/README.md`
 and the format notes in `docs/LvlFormat.md`.
+
+## LvlEditor
+
+`LvlEditor.exe` is a standalone 3D map viewer: open a map `.lvl` (e.g. `Data\_LVL_PC\GEO\geo1.lvl`) and fly
+around the terrain, water, sky and every placed object, with the invisible parts of a map drawn on top
+(dummies such as vehicle spawns, control/capture regions, barriers, AI hint nodes, spawn paths, the AI
+planning graph). No gameplay or AI runs. It shares the `.lvl` parser with LvlViewer. See `LvlEditor/README.md`.
 
 ## Running
 
@@ -65,6 +72,7 @@ Steam must be running. Logs go to `SWBFE\swbfe.log` next to the DLL.
 SWBFEnhancement.sln
 Launcher/        SWBFELauncher.exe  (CreateProcess suspended + LoadLibraryW injection)
 LvlViewer/       LvlViewer.exe      (standalone .lvl browser; see LvlViewer/README.md)
+LvlEditor/       LvlEditor.exe      (3D map viewer; see LvlEditor/README.md)
 Hook/src/        SWBFE.dll          (MinHook detours, Lua bindings, D3D9 + window hooks)
 external/minhook vendored MinHook sources
 SWBFE.ini        settings for launcher and DLL

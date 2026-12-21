@@ -11,6 +11,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Hook", "Hook\Hook.vcxproj",
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "LvlViewer", "LvlViewer\LvlViewer.vcxproj", "{5B7E1C2A-3D4F-4A8B-9C1D-2E3F4A5B6C03}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "LvlEditor", "LvlEditor\LvlEditor.vcxproj", "{5B7E1C2A-3D4F-4A8B-9C1D-2E3F4A5B6C04}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x86 = Debug|x86
@@ -29,6 +31,10 @@ Global
 		{5B7E1C2A-3D4F-4A8B-9C1D-2E3F4A5B6C03}.Debug|x86.Build.0 = Debug|Win32
 		{5B7E1C2A-3D4F-4A8B-9C1D-2E3F4A5B6C03}.Release|x86.ActiveCfg = Release|Win32
 		{5B7E1C2A-3D4F-4A8B-9C1D-2E3F4A5B6C03}.Release|x86.Build.0 = Release|Win32
+		{5B7E1C2A-3D4F-4A8B-9C1D-2E3F4A5B6C04}.Debug|x86.ActiveCfg = Debug|Win32
+		{5B7E1C2A-3D4F-4A8B-9C1D-2E3F4A5B6C04}.Debug|x86.Build.0 = Debug|Win32
+		{5B7E1C2A-3D4F-4A8B-9C1D-2E3F4A5B6C04}.Release|x86.ActiveCfg = Release|Win32
+		{5B7E1C2A-3D4F-4A8B-9C1D-2E3F4A5B6C04}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -13,7 +13,7 @@ constexpr uint32_t kInfo = 0x0fb40705, kData = 0xd872e2a5;
 constexpr uint32_t kName = 0x8d39bde6, kFormat = 0xb99d8552, kNumChannels = 0x7816084b, kSize = 0x23a0d95c;
 constexpr uint32_t kSample = 0x96e382a7, kSampleEnd = 0x2e789fb4, kSegmentInfo = 0xb969be96;
 constexpr uint32_t kId = 0x37386ae0, kFrequency = 0x2fb31c01, kSizeSamples = 0x1d48feef, kPadding = 0x809608b6;
-constexpr uint32_t kNumSegments = 0x40fbdebd;
+constexpr uint32_t kNumSegments = 0x40fbdebd, kSampleInfo = 0x8ebf7143;   // SampleInfo: list marker without a value (Xbox banks)
 
 const int kImaIndex[16] = {-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8};
 const int kImaStep[89] = {
@@ -72,6 +72,7 @@ std::string SoundFormatName(uint32_t fmt) {
     switch (fmt) {
     case 1: return "1 (PCM 8-bit?)";
     case 2: return "2 (PCM 16-bit)";
+    case 4: return "4 (Xbox ADPCM)";
     case 5: return "5 (Xbox ADPCM)";
     default: return std::to_string(fmt);
     }
@@ -100,7 +101,8 @@ bool ParseSoundBank(const File& f, const Chunk* bankIn, SoundBank& out, std::str
         uint32_t key = r.U32();
         if (key == kSample) { out.samples.emplace_back(); cur = &out.samples.back(); continue; }
         if (key == kSampleEnd) { cur = nullptr; continue; }
-        if (key == kSegmentInfo) continue;
+        if (key == kSegmentInfo || key == kSampleInfo) continue;
+        if (key == 0) break;   // zero padding after the last entry
         if (r.Left() < 4) break;
         uint32_t v = r.U32();
         if (cur) {
@@ -137,7 +139,7 @@ bool MakeWav(const File& f, const SoundBank& bank, const SoundSample& s, std::ve
     const uint8_t* p = f.Bytes().data() + s.fileOffset;
     int ch = int(bank.channels);
     std::vector<int16_t> pcm;
-    bool adpcm = bank.format == 5 || (s.frames && size_t(s.size) * 2 < size_t(s.frames) * ch);
+    bool adpcm = bank.format == 4 || bank.format == 5 || (s.frames && size_t(s.size) * 2 < size_t(s.frames) * ch);
     if (adpcm) {
         DecodeXboxAdpcm(p, s.size, ch, pcm);
         if (s.frames && pcm.size() > size_t(s.frames) * ch) pcm.resize(size_t(s.frames) * ch);

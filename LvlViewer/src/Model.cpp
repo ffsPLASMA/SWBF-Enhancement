@@ -93,7 +93,8 @@ bool ExtractMesh(const File& f, const Chunk* modlIn, Mesh& m, std::string& err) 
     float bmin[3] = {-1, -1, -1}, bmax[3] = {1, 1, 1};
     if (const Chunk* info = modl->Child(FourCC("INFO")); info && info->dataSize >= 36) {
         Reader r = f.Body(info);
-        r.Skip(12);
+        // PC: 3 u32 before the bounding box (68 bytes in all); Xbox: 2 u32 (64 bytes)
+        r.Skip(info->dataSize == 64 ? 8 : 12);
         for (float& v : bmin) v = r.F32();
         for (float& v : bmax) v = r.F32();
     }
@@ -149,7 +150,31 @@ bool ExtractMesh(const File& f, const Chunk* modlIn, Mesh& m, std::string& err) 
         const uint8_t* vd = f.BodyPtr(vb) + 12;
         bool compressed = (vbFlags & 0x1000) != 0;
         // uncompressed layout: pos, blend idx, normal, tangents, color, static light, uv
-        size_t off = 12, nrmOff = 0, uvOff = 0;
+        size_t off = 12, nrmOff = 0, uvOff = 0, palOff = 0;
+        // compressed layouts: positions are int16 scaled to the model's bounding box, UVs int16 / 2048.
+        //   PC:   pos 3 x i16 + pad, [blend 4], [weights 4], normal (D3DCOLOR), [tangents 8], [color 4], uv 2 x i16
+        //   Xbox: pos 3 x i16, [weights 2], [blend indices 3], normal (NORMPACKED3 11:11:10), [color 4], uv 2 x i16
+        bool xboxPacked = false;
+        if (compressed) {
+            auto layout = [&](bool xbox) {
+                size_t o = xbox ? 6 : 8, n = 0, u = 0, pal = 0;
+                if (xbox) {
+                    if (vbFlags & 0x8) o += 2;
+                    if (vbFlags & 0x4) { pal = o; o += 3; }
+                } else {
+                    if (vbFlags & 0x4) o += 4;
+                    if (vbFlags & 0x8) o += 4;
+                }
+                if (vbFlags & 0x20) { n = o; o += 4; }
+                if (vbFlags & 0x40) o += 8;
+                if (vbFlags & 0x80) o += 4;
+                if (vbFlags & 0x200) { u = o; o += 4; }
+                if (o != vbStride) return false;
+                nrmOff = n; uvOff = u; palOff = pal; xboxPacked = xbox;
+                return true;
+            };
+            if (!layout(false)) layout(true);
+        }
         if (!compressed) {
             if (vbFlags & 0x4) off += 4;
             if (vbFlags & 0x8) off += 4;
@@ -171,7 +196,8 @@ bool ExtractMesh(const File& f, const Chunk* modlIn, Mesh& m, std::string& err) 
                 std::memcpy(p, v, 12);
             }
             const float* xf = segXf;
-            if (!bmap.empty()) {
+            // Xbox skinned vertices (weights + 3 bone indices) are already in bind-pose model space
+            if (!bmap.empty() && !(xboxPacked && palOff)) {
                 int pal = -1;
                 if (!compressed && (vbFlags & 0x4)) pal = v[14];
                 else if (i < skin.size()) pal = skin[i];
@@ -182,7 +208,20 @@ bool ExtractMesh(const File& f, const Chunk* modlIn, Mesh& m, std::string& err) 
             m.positions.insert(m.positions.end(), p, p + 3);
             if (nrmOff) {
                 float n[3];
-                std::memcpy(n, v + nrmOff, 12);
+                if (!compressed) {
+                    std::memcpy(n, v + nrmOff, 12);
+                } else if (xboxPacked) {
+                    uint32_t q;
+                    std::memcpy(&q, v + nrmOff, 4);
+                    auto sx = [](uint32_t x, int bits) { int s = int(x); return s >= (1 << (bits - 1)) ? s - (1 << bits) : s; };
+                    n[0] = float(sx(q & 0x7ff, 11)) / 1023.f;
+                    n[1] = float(sx((q >> 11) & 0x7ff, 11)) / 1023.f;
+                    n[2] = float(sx(q >> 22, 10)) / 511.f;
+                } else {   // D3DCOLOR: x = R, y = G, z = B
+                    n[0] = v[nrmOff + 2] / 127.5f - 1.f;
+                    n[1] = v[nrmOff + 1] / 127.5f - 1.f;
+                    n[2] = v[nrmOff] / 127.5f - 1.f;
+                }
                 if (xf) {
                     float z[3] = {0, 0, 0}, o[3], t[3];
                     Apply(xf, n, o);
@@ -193,7 +232,14 @@ bool ExtractMesh(const File& f, const Chunk* modlIn, Mesh& m, std::string& err) 
             }
             if (uvOff) {
                 float uv[2];
-                std::memcpy(uv, v + uvOff, 8);
+                if (compressed) {
+                    int16_t q[2];
+                    std::memcpy(q, v + uvOff, 4);
+                    uv[0] = q[0] / 2048.f;
+                    uv[1] = q[1] / 2048.f;
+                } else {
+                    std::memcpy(uv, v + uvOff, 8);
+                }
                 m.uvs.insert(m.uvs.end(), uv, uv + 2);
             }
         }
@@ -211,6 +257,8 @@ bool ExtractMesh(const File& f, const Chunk* modlIn, Mesh& m, std::string& err) 
         part.firstIndex = uint32_t(m.indices.size());
         if (const Chunk* tn = s->Child(FourCC("TNAM"))) { Reader t = f.Body(tn); t.U32(); part.texture = t.CStr(); }
         if (const Chunk* bn = s->Child(FourCC("BNAM"))) part.bone = f.StringOf(bn);
+        if (const Chunk* mt = s->Child(FourCC("MTRL")); mt && mt->dataSize >= 4) part.flags = f.Body(mt).U32();
+        if (const Chunk* rt = s->Child(FourCC("RTYP"))) part.renderType = f.StringOf(rt);
         auto tri = [&](uint32_t a, uint32_t b, uint32_t c) {
             if (a == b || b == c || a == c || a >= vbCount || b >= vbCount || c >= vbCount) return;
             m.indices.push_back(base + a);

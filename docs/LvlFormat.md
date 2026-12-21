@@ -101,4 +101,62 @@ Format 2 = PCM 16-bit, 5 = Xbox ADPCM (36-byte blocks of 64 samples per channel)
 * `prim`: `INFO model + count`, then per primitive `NAME`, `PRNT`, `XFRM`, `DATA type:u32 + 3 floats` (0 sphere r, 2 cylinder r h, 4 box half-extents).
 * `PATH/path`: `INFO points:u32 ?:u16`, `PNTS` 7 floats per point (position + quaternion).
 * `plan`: `INFO hubs:u16 arcs:u16`, `NODE` fixed-size hub records starting with name[16] + position + radius, `ARCS` 22-byte records name[16] from:u8 to:u8 flags:u32.
-* `tern`: `INFO grid_unit height_scale floor ceiling size:u16 ...`, `LTEX` layer textures, `DTEX` detail textures, `PCHS` patches.
+* `tern`: see below.
+
+## Terrain `tern` (worked out for LvlEditor)
+
+The world is right-handed, y up (checked against the `*_map` minimap textures: +x right, -z up).
+
+```
+INFO  grid_unit:f32 height_scale:f32 floor:f32 ceiling:f32 grid_size:u16 patch_cells:u16 ?:u16 layers:u16
+LTEX  layer texture names, zero separated, index = layer number
+SCAL  f32[16]  world units per texture repeat, per layer
+AXIS  u8[16]   projection per layer: 0 XZ, 1 XY, 2 YZ, 3 ZX, 4 YX, 5 ZY (cliff layers use 1 / 5)
+ROTN  f32[16]  texture rotation per layer (0 in all stock maps)
+DTEX / DTLX    detail textures
+HEXP HGT8 CUTS FOLG LUMI   (heights RLE / cut volumes / foliage map / light map - not needed to draw)
+WATR  water, see below
+PCHS
+  COMN  IBUF   shared triangle strip for a full 9 x 9 patch
+  PTCH  (grid_size / patch_cells)^2 patches, row-major: x fastest, first patch at x = -size/2, z = -size/2 + grid_unit (one cell offset in z, verified against object heights)
+    INFO   n:u8 layer:u8[n] min_h:i16 max_h:i16 ?:u16      (heights * height_scale = world y)
+    VBUF   compressed copy (flags 0x5122)
+    VBUF   flags 0x122, 28 bytes: position (patch-local x/z 0..patch_cells*grid_unit, world y), normal,
+           colour (rgb = baked light, drawn as 2x modulate; alpha = weight of layer[1] over layer[0])
+    IBUF   only on patches cut by CUTS (Hoth trenches): own strip instead of COMN
+    { VBUF flags 0x82, 16 bytes: position + colour (alpha = weight of layer[2+k]) ; IBUF strip }*
+LOWR/PCHS  low-detail copy for distant terrain
+```
+
+### Water `WATR`
+
+```
+INFO  cells:u32 ?:u32 cell_size:f32 half_x:f32 half_z:f32 layers:u32     (64, 2, 32.0, 1024, 1024, 1)
+LAYR  texture name\0, u32, height:f32, ... colour:u32, u8
+WMAP  cells*cells/2 bytes, 4 bits per cell, high nibble = even x; bit 0 = water, bit 3 = cell has own geometry
+CPAT/LPTC   INFO (bounds) IBUF (strip) VBUF (0x222: position, normal, uv = pos / cell_size)   clipped cells
+```
+
+Plain water cells are flat quads at the LAYR height.
+
+## World objects
+
+* `inst` -> class (`TYPE`) -> `GeometryName` (follow `BASE`/ClassParent); classes may live in `common.lvl`
+  (`com_*`) or `SIDE\<side>.lvl`. `gmod` names resolve through `LOD0`.
+* `regn` `SIZE` = half extents for boxes; sphere radius = x; cylinder radius = x, half height = y (?).
+* `BARR` positions have y = 0 (2D); `SIZE` x/z are half extents. `FLAG` bits: soldier, small, medium, huge, flyer (?).
+* `BARR` `XFRM` is stored mirrored in z: negate the position's z to get world space (verified on bes1, bes2, end1, geo1, nab2, tat2: only then do barriers line up with the props they surround). The matrix has determinant -1; its x axis already gives the heading, the z axis is flipped.
+* AI data is 2D. On maps where the walkable surface is a model above the terrain (Bespin Platforms, bes1: terrain is the cloud layer at y 0), barriers, planning hubs and most hint nodes are stored at the terrain height (y 0 / -1 / 2.5) while paths and props are at about 100. LvlEditor shows them on the highest model surface above their x/z when a map's paths float more than 20 units above the terrain.
+* `Hint` `TYPE` is a number as a string.
+* `MTRL` flags (?): 2 hard-edged (alpha test), 4 transparent, 0x400 scrolling (holograms). Unlike SWBF2, 0x40 is not additive (opaque Bespin interiors use it) and 0x10 is not glow; 0x20000 marks reflection geometry (Naboo rotunda).
+
+## Xbox .lvl files (_LVL_XBOX)
+
+Same chunk tree as PC; these parts differ (checked on common, geo1, nab2, tat2, end1, REPGEO1r, Rep_snd):
+
+* Folder layout: `common.lvl` sits directly in `_LVL_XBOX`; there is no `SIDE` folder. Each map folder has per-map side files `<side><map><variant>.lvl` (e.g. `GEO\REPGEO1r.lvl`). Map files also carry their own sound banks.
+* `tex_`: no `FMT_`/`FACE`/`LVL_`. `INFO` (20 bytes) = width u16, height u16, depth u16, mips u16, type u32 (1 2D, 2 cube, 3 volume), Xbox D3DFORMAT u32, data size u32; one `BODY` holds every face's mip chain. Formats seen: 0x0C DXT1, 0x0E DXT2/3, 0x04 A4R4G4B4, 0x05 R5G6B5, 0x06 A8R8G8B8. Uncompressed formats below 0x10 are swizzled (Morton order, x bit first while both dimensions have bits left).
+* `modl/INFO` is 64 bytes (PC 68): 2 u32 (PC 3) before the bounding box.
+* Model `VBUF`: only the compressed buffer (flag 0x1000). Vertex = position 3 x i16 (no pad; scaled to the bounding box), [0x8: 2 weight bytes], [0x4: 3 bone index bytes], normal NORMPACKED3 (11:11:10 signed), [0x80: colour], UV 2 x i16 / 2048. Skinned vertices are in bind-pose model space (PC: in the space of one bone). PC compressed buffers use pos 4 x i16, normal as D3DCOLOR (x = R, y = G, z = B).
+* Terrain `PTCH`: one VBUF flags 0x58a2, 16 bytes per vertex, 9x9 vertices drawn with the `COMN` strip; no extra-layer buffers. Vertex = x, y, z i16, normal NORMPACKED3, colour (rgb = light, a = weight of layer 0), weights of layers 1 and 2 (layer 3 = 255 - the others). x/z span the patch; y = (base + ((y + 32768) >> shift)) * heightScale where `PTCH/INFO` = layer count, layer ids, i16 base, i16 ?, u8 shift, u8 (same as PC).
+* Sound banks: format 4 = Xbox ADPCM; the header has a `SampleInfo` marker (0x8ebf7143) without a value before the first sample and is zero-padded at the end. Top-level `SoundBankList` id 0x5e262256 looks like the text id `V"&^`.

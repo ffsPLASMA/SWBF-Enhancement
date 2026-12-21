@@ -31,12 +31,21 @@ Details Describe(const File& f, const Chunk* c);
 
 // ---- textures ---------------------------------------------------------------------------
 struct TexLevel {
-    const Chunk* fmt = nullptr;   // FMT_ chunk
-    uint32_t format = 0;
+    const Chunk* fmt = nullptr;   // FMT_ chunk (PC); null for Xbox textures
+    uint32_t format = 0;          // PC D3DFORMAT (Xbox formats are translated; 0 = unknown)
     int width = 0, height = 0, depth = 0, mips = 0, type = 0;   // type: 1 = 2D, 2 = cube, 3 = volume
+    // Xbox: tex_ holds INFO (w:u16 h:u16 depth:u16 mips:u16 type:u32 format:u32 size:u32) and one BODY
+    // with every face's mip chain; uncompressed formats are swizzled.
+    const Chunk* xboxBody = nullptr;
+    uint32_t xboxFormat = 0;
+    bool swizzled = false;
+    int faces = 1;
 };
 const Chunk* EnclosingOf(const Chunk* c, uint32_t fourcc);   // nearest ancestor (or self) with that id
 std::vector<TexLevel> TextureFormats(const File& f, const Chunk* tex);
+// One mip of one face in linear (PC) layout, format L.format. Works for PC and Xbox textures.
+bool TextureMip(const File& f, const TexLevel& L, int face, int mip, std::vector<uint8_t>& out);
+std::string TexFormatName(const TexLevel& L);
 // Decodes the surface that best matches the selection: a LVL_ (mip) selection shows that mip,
 // anything else inside a tex_ shows mip 0 of the first format.
 bool DecodeTextureFor(const File& f, const Chunk* sel, Image& out, std::string& desc, std::string& err);
@@ -44,7 +53,7 @@ bool ExportTextureDds(const File& f, const Chunk* tex, const std::wstring& path,
 
 // ---- models -----------------------------------------------------------------------------
 struct Mesh {
-    struct Part { std::string texture, bone; uint32_t firstIndex = 0, indexCount = 0; };
+    struct Part { std::string texture, bone, renderType; uint32_t flags = 0, firstIndex = 0, indexCount = 0; };   // flags = MTRL material flags
     std::vector<float> positions;    // xyz
     std::vector<float> normals;      // xyz (may be empty)
     std::vector<float> uvs;          // uv (may be empty)

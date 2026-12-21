@@ -19,6 +19,8 @@ static constexpr uint32_t kHashData = 0xd872e2a5;   // FNV("Data"): raw sample d
 static constexpr uint32_t kHashInfo = 0x0fb40705;   // FNV("Info"): sound bank header
 
 bool IsPrintableId(uint32_t id) {
+    // FNV hashes whose four bytes happen to be printable
+    if (id == 0x5e262256) return false;   // SoundBankList ("V\"&^", Xbox map files)
     for (int i = 0; i < 4; ++i) {
         uint8_t c = uint8_t(id >> (i * 8));
         if (c < 0x20 || c > 0x7e) return false;

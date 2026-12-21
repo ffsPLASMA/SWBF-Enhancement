@@ -221,9 +221,15 @@ void DescribeTexture(const File& f, const Chunk* c, Details& d) {
         auto& l = levels[i];
         const char* type = l.type == 2 ? "cube map" : l.type == 3 ? "volume" : "2D";
         d.props.push_back({"Format " + std::to_string(i + 1),
-                           D3DFormatName(l.format) + "  " + std::to_string(l.width) + " x " + std::to_string(l.height) +
+                           TexFormatName(l) + "  " + std::to_string(l.width) + " x " + std::to_string(l.height) +
                                (l.depth > 1 ? " x " + std::to_string(l.depth) : "") + ", " + std::to_string(l.mips) +
                                " mip" + (l.mips == 1 ? "" : "s") + ", " + type});
+        if (l.xboxBody) {
+            total += l.xboxBody->dataSize;
+            d.text += "Format " + std::to_string(i + 1) + ": " + TexFormatName(l) + ", all " + std::to_string(l.faces) +
+                      " face(s) and mips in one BODY (" + std::to_string(l.xboxBody->dataSize) + " bytes)\n";
+            continue;
+        }
         size_t bytes = 0;
         for (auto& face : l.fmt->children)
             if (face->id == FourCC("FACE"))
@@ -812,6 +818,35 @@ std::string TypeName(const Chunk* c) {
     case FourCC("zaf_"): return "Animation skeleton";
     case FourCC("zaa_"): return "Animation bank";
     case FourCC("SHDR"): return "Shader";
+    case FourCC("TNLF"): return "Fixed-function shader set (Xbox)";
+    case FourCC("STAT"): return p && p->id == FourCC("SHDR") ? "Shader state" : "";
+    case FourCC("PASS"): return "Shader pass";
+    case FourCC("VS__"): return "Vertex shader";
+    case FourCC("PS__"): return "Pixel shader";
+    case FourCC("_pad"): return "Padding";
+    case FourCC("mus_"): return "Music config";
+    case FourCC("PCHS"): return "Terrain patches";
+    case FourCC("PTCH"): return "Terrain patch";
+    case FourCC("COMN"): return "Shared patch strip";
+    case FourCC("LOWR"): return "Low-detail terrain";
+    case FourCC("LPTC"): return "Low-detail / water patch";
+    case FourCC("WATR"): return "Water";
+    case FourCC("LAYR"): return p && p->id == FourCC("WATR") ? "Water layer" : "";
+    case FourCC("WMAP"): return "Water map";
+    case FourCC("LTEX"): return "Terrain textures";
+    case FourCC("DTEX"): return "Terrain detail textures";
+    case FourCC("DTLX"): return "Terrain detail texture";
+    case FourCC("SCAL"): return p && p->id == FourCC("tern") ? "Texture scales" : "";
+    case FourCC("AXIS"): return p && p->id == FourCC("tern") ? "Texture axes" : "";
+    case FourCC("ROTN"): return p && p->id == FourCC("tern") ? "Texture rotations" : "";
+    case FourCC("HGT8"): return "Height map (compressed)";
+    case FourCC("HEXP"): return "Height map rows";
+    case FourCC("FOLG"): return "Foliage map";
+    case FourCC("LUMI"): return "Light map";
+    case FourCC("CUTS"): return "Terrain cutters";
+    case FourCC("DCAL"): return "Decals";
+    case FourCC("BMAP"): return p && p->id == FourCC("segm") ? "Bone map" : "";
+    case FourCC("SKIN"): return p && p->id == FourCC("segm") ? "Skin table" : "";
     case FourCC("SCOP"): return "Scope";
     case FourCC("DATA"): return ConfigRoot(c) ? "Config entry" : "";
     case FourCC("LVL_"): return p && p->id == FourCC("FACE") ? "Mip level" : "";
@@ -842,7 +877,7 @@ std::string ChunkLabel(const File& f, const Chunk* c) {
     case FourCC("tex_"): {
         extra = f.NameOf(c);
         auto lv = TextureFormats(f, c);
-        if (!lv.empty()) extra += "  [" + D3DFormatName(lv[0].format) + " " + std::to_string(lv[0].width) + "x" + std::to_string(lv[0].height) + (lv[0].type == 2 ? " cube" : "") + "]";
+        if (!lv.empty()) extra += "  [" + (lv[0].xboxBody ? XboxFormatName(lv[0].xboxFormat) : D3DFormatName(lv[0].format)) + " " + std::to_string(lv[0].width) + "x" + std::to_string(lv[0].height) + (lv[0].type == 2 ? " cube" : "") + "]";
         break;
     }
     case FourCC("FMT_"): {
@@ -1090,7 +1125,77 @@ std::vector<TexLevel> TextureFormats(const File& f, const Chunk* tex) {
         l.type = int(r.U32() & 0xff);
         v.push_back(l);
     }
+    if (v.empty()) {   // Xbox layout
+        const Chunk* info = tex->Child(FourCC("INFO"));
+        const Chunk* body = tex->Child(FourCC("BODY"));
+        if (info && body && info->dataSize >= 20) {
+            Reader r = f.Body(info);
+            TexLevel l;
+            l.width = r.U16();
+            l.height = r.U16();
+            l.depth = r.U16();
+            l.mips = r.U16();
+            l.type = int(r.U32() & 0xff);
+            l.xboxFormat = r.U32();
+            l.format = XboxToPcFormat(l.xboxFormat, l.swizzled);
+            l.xboxBody = body;
+            l.faces = l.type == 2 ? 6 : 1;
+            v.push_back(l);
+        }
+    }
     return v;
+}
+
+std::string TexFormatName(const TexLevel& L) {
+    return L.xboxBody ? XboxFormatName(L.xboxFormat) : D3DFormatName(L.format);
+}
+
+static size_t XboxMipSize(const TexLevel& L, int mip) {
+    int w = std::max(1, L.width >> mip), h = std::max(1, L.height >> mip), d = std::max(1, L.depth >> mip);
+    return SurfaceSize(L.format, w, h) * size_t(L.type == 3 ? d : 1);
+}
+
+bool TextureMip(const File& f, const TexLevel& L, int face, int mip, std::vector<uint8_t>& out) {
+    out.clear();
+    int w = std::max(1, L.width >> mip), h = std::max(1, L.height >> mip);
+    size_t need = SurfaceSize(L.format, w, h);
+    if (!need) return false;
+    if (L.xboxBody) {
+        if (face >= L.faces || mip >= std::max(1, L.mips)) return false;
+        size_t faceSize = 0;
+        for (int m = 0; m < std::max(1, L.mips); ++m) faceSize += XboxMipSize(L, m);
+        if (L.faces > 1) faceSize = (faceSize + 127) & ~size_t(127);   // cube faces start 128-aligned
+        size_t off = faceSize * size_t(face);
+        for (int m = 0; m < mip; ++m) off += XboxMipSize(L, m);
+        if (off + need > L.xboxBody->dataSize) return false;
+        const uint8_t* src = f.BodyPtr(L.xboxBody) + off;
+        if (L.swizzled) {
+            out.resize(need);
+            Unswizzle(src, out.data(), w, h, BytesPerPixel(L.format));
+        } else {
+            out.assign(src, src + need);
+        }
+        return true;
+    }
+    if (!L.fmt) return false;
+    int fi = 0;
+    for (auto& fc : L.fmt->children) {
+        if (fc->id != FourCC("FACE")) continue;
+        if (fi++ != face) continue;
+        int li = 0;
+        for (auto& lv : fc->children) {
+            if (lv->id != FourCC("LVL_")) continue;
+            uint32_t m = uint32_t(li++);
+            if (const Chunk* i = lv->Child(FourCC("INFO")); i && i->dataSize >= 4) m = f.Body(i).U32();
+            if (m != uint32_t(mip)) continue;
+            const Chunk* body = lv->Child(FourCC("BODY"));
+            if (!body || body->dataSize < need) return false;
+            const uint8_t* src = f.BodyPtr(body);
+            out.assign(src, src + need);
+            return true;
+        }
+    }
+    return false;
 }
 
 bool DecodeTextureFor(const File& f, const Chunk* sel, Image& out, std::string& desc, std::string& err) {
@@ -1098,6 +1203,14 @@ bool DecodeTextureFor(const File& f, const Chunk* sel, Image& out, std::string& 
     if (!tex) { err = "not inside a texture"; return false; }
     auto formats = TextureFormats(f, tex);
     if (formats.empty()) { err = "texture has no formats"; return false; }
+    if (formats[0].xboxBody) {
+        const TexLevel& X = formats[0];
+        if (!X.format) { err = "unsupported " + XboxFormatName(X.xboxFormat); return false; }
+        std::vector<uint8_t> data;
+        if (!TextureMip(f, X, 0, 0, data)) { err = "Xbox texture data too small"; return false; }
+        desc = f.NameOf(tex) + "  " + XboxFormatName(X.xboxFormat) + "  " + std::to_string(X.width) + " x " + std::to_string(X.height);
+        return DecodeSurface(X.format, X.width, X.height, data.data(), data.size(), out, err);
+    }
     const Chunk* fmtSel = EnclosingOf(sel, FourCC("FMT_"));
     const TexLevel* L = &formats[0];
     for (auto& l : formats)
@@ -1125,6 +1238,18 @@ bool ExportTextureDds(const File& f, const Chunk* tex, const std::wstring& path,
     const TexLevel& L = formats[0];
     std::vector<std::pair<const uint8_t*, size_t>> levels;
     int faces = 0;
+    if (L.xboxBody) {
+        if (!L.format) { err = "unsupported " + XboxFormatName(L.xboxFormat); return false; }
+        std::vector<std::vector<uint8_t>> store;
+        for (int fc = 0; fc < L.faces; ++fc)
+            for (int m = 0; m < std::max(1, L.mips); ++m) {
+                store.emplace_back();
+                if (!TextureMip(f, L, fc, m, store.back())) { err = "Xbox texture data too small"; return false; }
+            }
+        for (auto& b : store) levels.push_back({b.data(), b.size()});
+        if (!WriteDds(path, L.format, L.width, L.height, std::max(1, L.mips), L.faces, levels)) { err = "could not write DDS"; return false; }
+        return true;
+    }
     for (auto& face : L.fmt->children) {
         if (face->id != FourCC("FACE")) continue;
         ++faces;
